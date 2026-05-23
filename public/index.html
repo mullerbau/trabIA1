@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classificador de Carros CNN</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(20, 26, 46, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --accent: #06b6d4;
+            --accent-glow: rgba(6, 182, 212, 0.15);
+            --success: #10b981;
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        header {
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 50%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.025em;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .main-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 2.5rem;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .main-card {
+                grid-template-columns: 1fr;
+                padding: 1.5rem;
+                gap: 1.5rem;
+            }
+        }
+
+        /* Seção de Upload */
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .dropzone {
+            border: 2px dashed rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.01);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            min-height: 250px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dropzone:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.03);
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .dropzone.dragover {
+            border-color: var(--accent);
+            background: rgba(6, 182, 212, 0.05);
+            box-shadow: 0 0 20px var(--accent-glow);
+            transform: scale(1.02);
+        }
+
+        .dropzone input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .dropzone-text h3 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .dropzone-text p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .preview-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: #0f1322;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .preview-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+        }
+
+        .remove-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(15, 19, 34, 0.85);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+            font-size: 0.9rem;
+        }
+
+        .remove-btn:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+            transform: scale(1.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+            filter: brightness(1.1);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #334155;
+            color: #64748b;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Seção de Resultados */
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1.5rem;
+            border-left: 1px solid var(--border-color);
+            padding-left: 2.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .results-section {
+                border-left: none;
+                padding-left: 0;
+                padding-top: 1.5rem;
+                border-top: 1px solid var(--border-color);
+            }
+        }
+
+        .placeholder-results {
+            text-align: center;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 2rem 0;
+        }
+
+        .placeholder-results svg {
+            width: 48px;
+            height: 48px;
+            color: #475569;
+        }
+
+        .results-content {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .prediction-badge {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .prediction-badge span {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.25rem;
+        }
+
+        .prediction-badge h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            text-transform: capitalize;
+        }
+
+        .confidence-pill {
+            display: inline-block;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 30px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .top-predictions-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .predictions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .prediction-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .prediction-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .prediction-name {
+            text-transform: capitalize;
+        }
+
+        .prediction-value {
+            color: var(--text-muted);
+        }
+
+        .progress-bar-bg {
+            background: #1e293b;
+            height: 8px;
+            border-radius: 4px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #475569;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Classificador de Carros CNN</h1>
+        <p>Envie uma imagem e nossa inteligência artificial irá identificar a categoria do carro.</p>
+    </header>
+
+    <main class="main-card">
+        <!-- Coluna de Entrada -->
+        <section class="upload-section">
+            <div class="dropzone" id="dropzone">
+                <div class="upload-icon">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                    </svg>
+                </div>
+                <div class="dropzone-text">
+                    <h3>Arraste sua imagem de carro aqui</h3>
+                    <p>Ou clique para navegar nos seus arquivos</p>
+                    <p style="margin-top: 6px; font-size: 0.75rem; color: #64748b;">Suporta JPEG, PNG, WEBP e BMP</p>
+                </div>
+                
+                <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+                
+                <div class="preview-container" id="previewContainer">
+                    <button class="remove-btn" id="removeBtn" title="Remover imagem">&times;</button>
+                    <img class="preview-image" id="previewImage" src="" alt="Preview">
+                </div>
+            </div>
+
+            <button class="btn" id="classifyBtn" disabled>
+                <div class="spinner" id="btnSpinner"></div>
+                <span id="btnText">Classificar Carro</span>
+            </button>
+        </section>
+
+        <!-- Coluna de Resultados -->
+        <section class="results-section">
+            <!-- Estado Inicial: Vazio -->
+            <div class="placeholder-results" id="placeholderResults">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M3 12l-3 3m3-3l3 3M9 9h.008v.008H9V9zm.008 6H9v-.008h.008V15zm5.992-6H15v.008h.008V9zm0 6H15v-.008h.008V15z"></path>
+                </svg>
+                <p>Nenhuma imagem classificada ainda</p>
+                <p style="font-size: 0.85rem; color: #475569;">Envie uma foto à esquerda para iniciar</p>
+            </div>
+
+            <!-- Estado: Resultados Carregados -->
+            <div class="results-content" id="resultsContent">
+                <div class="prediction-badge">
+                    <span>Resultado Previsto</span>
+                    <h2 id="predictedClass">SUV</h2>
+                    <div class="confidence-pill" id="confidenceValue" style="display: none;">95.4% de confiança</div>
+                </div>
+
+                <h3 class="top-predictions-title" id="predictionsTitle" style="display: none;">Confiança do Resultado</h3>
+                <div class="predictions-list" id="predictionsList" style="display: none;">
+                    <!-- Gerado dinamicamente -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Classificador de Carros CNN &copy; 2026. Desenvolvido com PyTorch e Node.js.
+    </footer>
+</div>
+
+<script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const previewImage = document.getElementById('previewImage');
+    const removeBtn = document.getElementById('removeBtn');
+    const classifyBtn = document.getElementById('classifyBtn');
+    const btnText = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+
+    const placeholderResults = document.getElementById('placeholderResults');
+    const resultsContent = document.getElementById('resultsContent');
+    const predictedClass = document.getElementById('predictedClass');
+    const confidenceValue = document.getElementById('confidenceValue');
+    const predictionsList = document.getElementById('predictionsList');
+
+    let selectedFile = null;
+
+    // Tradução das classes para visualização amigável
+    const classTranslation = {
+        'esportivo': 'Esportivo 🏎️',
+        'suv': 'SUV 🚙',
+        'ret': 'Hatchback / Ret 🚗',
+        'sedan': 'Sedan 🚘',
+        'trail': 'Off-Road / Trail ⛰️',
+        'classe_0': 'Esportivo 🏎️',
+        'classe_1': 'SUV 🚙',
+        'classe_2': 'Hatchback / Ret 🚗',
+        'classe_3': 'Sedan 🚘',
+        'classe_4': 'Off-Road / Trail ⛰️'
+    };
+
+    function translateClass(className) {
+        const lower = className.toLowerCase();
+        return classTranslation[lower] || className;
+    }
+
+    // Clique na dropzone para abrir seletor
+    dropzone.addEventListener('click', (e) => {
+        if (e.target !== removeBtn && !removeBtn.contains(e.target)) {
+            fileInput.click();
+        }
+    });
+
+    // Eventos de Drag and Drop
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('dragover');
+        }, false);
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length > 0) {
+            handleFile(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFile(e.target.files[0]);
+        }
+    });
+
+    function handleFile(file) {
+        if (!file.type.match('image.*')) {
+            alert('Por favor, selecione um arquivo de imagem válido (JPEG, PNG, WEBP, BMP).');
+            return;
+        }
+
+        selectedFile = file;
+        
+        // Mostrar preview da imagem
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImage.src = e.target.result;
+            previewContainer.style.display = 'flex';
+            classifyBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+
+        // Resetar área de resultados ao trocar imagem
+        resetResults();
+    }
+
+    removeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        selectedFile = null;
+        fileInput.value = '';
+        previewImage.src = '';
+        previewContainer.style.display = 'none';
+        classifyBtn.disabled = true;
+        
+        resetResults();
+    });
+
+    function resetResults() {
+        placeholderResults.style.display = 'flex';
+        resultsContent.style.display = 'none';
+        predictionsList.innerHTML = '';
+    }
+
+    classifyBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+
+        // Configurar estado de carregamento
+        classifyBtn.disabled = true;
+        btnSpinner.style.display = 'inline-block';
+        btnText.textContent = 'Classificando...';
+        removeBtn.style.display = 'none';
+
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+
+        try {
+            const response = await fetch('/infer', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error || 'Erro desconhecido na inferência.');
+            }
+
+            const data = await response.json();
+
+            if (data.ok) {
+                displayResults(data);
+            } else {
+                throw new Error(data.error || 'Erro desconhecido.');
+            }
+
+        } catch (error) {
+            console.error(error);
+            alert('Falha ao processar inferência: ' + error.message);
+            resetResults();
+        } finally {
+            classifyBtn.disabled = false;
+            btnSpinner.style.display = 'none';
+            btnText.textContent = 'Classificando Carro';
+            removeBtn.style.display = 'flex';
+        }
+    });
+
+    function displayResults(data) {
+        placeholderResults.style.display = 'none';
+        resultsContent.style.display = 'block';
+
+        // Classe prevista principal
+        predictedClass.textContent = translateClass(data.predictedClass);
+    }
+</script>
+</body>
+</html>
